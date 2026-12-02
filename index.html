@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fashion Proportion & Pose Studio</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: #fff7fb;
+    font-family: Arial, sans-serif;
+    color: #39343a;
+}
+
+.app {
+    max-width: 950px;
+    margin: auto;
+    padding: 24px;
+    background: white;
+    border: 1px solid #f0d9e5;
+    border-radius: 22px;
+}
+
+h1 {
+    text-align: center;
+    color: #c34f83;
+    font-size: 30px;
+}
+
+.description {
+    text-align: center;
+    color: #756875;
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+}
+
+button {
+    border: none;
+    border-radius: 30px;
+    padding: 12px 18px;
+    background: #956c87;
+    color: white;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button.primary {
+    background: #df6c9b;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.identity {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 600px;
+    margin: 18px auto;
+}
+
+.identity label {
+    display: block;
+    font-size: 13px;
+    color: #756875;
+}
+
+.identity input {
+    width: 100%;
+    margin-top: 6px;
+    padding: 11px 12px;
+    border: 1px solid #e7cbd9;
+    border-radius: 10px;
+    font: inherit;
+}
+
+.stage {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #f0d9e5;
+    border-radius: 18px;
+    background: #fffdfd;
+}
+
+svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    touch-action: none;
+    user-select: none;
+}
+
+.body-line {
+    stroke: #39343a;
+    stroke-width: 5;
+    stroke-linecap: round;
+    fill: none;
+}
+
+.torso {
+    fill: #f8eaf1;
+    stroke: #39343a;
+    stroke-width: 4;
+}
+
+.joint {
+    fill: white;
+    stroke: #c34f83;
+    stroke-width: 3;
+    cursor: grab;
+}
+
+.head {
+    fill: white;
+    stroke: #39343a;
+    stroke-width: 4;
+}
+
+.head-handle {
+    fill: #e9a1bf;
+    stroke: #9c4770;
+    stroke-width: 2;
+    cursor: grab;
+}
+
+.centerline {
+    stroke: #b58aa1;
+    stroke-width: 2;
+    stroke-dasharray: 6 6;
+    pointer-events: none;
+}
+
+.guide {
+    stroke: #e5b7cc;
+    stroke-width: 1.5;
+    stroke-dasharray: 7 7;
+}
+
+.guide-label {
+    fill: #b07a96;
+    font-size: 13px;
+}
+
+.hint {
+    text-align: center;
+    font-size: 13px;
+    color: #756875;
+    margin-top: 15px;
+}
+
+.status {
+    text-align: center;
+    min-height: 20px;
+    color: #9c4770;
+    font-size: 13px;
+}
+
+@media (max-width: 560px) {
+    body { padding: 10px; }
+    .app { padding: 15px; }
+    h1 { font-size: 23px; }
+    .identity { grid-template-columns: 1fr; }
+    button { padding: 11px 14px; }
+}
+
+/* ===== AREA CETAK ===== */
+#printArea { display: none; }
+.print-head h2 { margin: 0 0 4mm; font-size: 18pt; text-align: center; }
+.print-head p { margin: 1.5mm 0; font-size: 11pt; }
+
+@page { size: A4 portrait; margin: 12mm; }
+
+@media print {
+    body { background: #fff; padding: 0; }
+    .app { display: none !important; }
+    #printArea { display: block; }
+    #printArea svg {
+        width: 100%;
+        height: 250mm;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    #printArea.with-identity svg { height: 205mm; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <h1>Fashion Proportion &amp; Pose Studio</h1>
+
+    <p class="description">
+        Geser titik sendi untuk membuat berbagai pose figur busana.
+    </p>
+
+    <div class="identity">
+
+        <label>Nama siswa
+            <input id="studentName"
+            type="text"
+            maxlength="60"
+            placeholder="Masukkan nama">
+        </label>
+
+        <label>Kelas
+            <input id="studentClass"
+            type="text"
+            maxlength="40"
+            placeholder="Masukkan kelas">
+        </label>
+
+    </div>
+
+    <div class="controls">
+
+        <button class="primary" id="savePose">
+            💾 Simpan Pose
+        </button>
+
+        <button id="loadPose">
+            📂 Muat Pose
+        </button>
+
+        <button id="pdfImage">
+            📄 PDF Pose
+        </button>
+
+        <button id="pdfIdentity">
+            📝 PDF + Identitas
+        </button>
+
+        <button id="printImage">
+            🖨️ Cetak Pose
+        </button>
+
+        <button id="printIdentity">
+            🖨️ Cetak + Identitas
+        </button>
+
+        <button id="reset">
+            ↻ Reset Pose
+        </button>
+
+        <button id="centerToggle">
+            Sembunyikan Garis Tengah
+        </button>
+
+        <button id="guideToggle">
+            Tampilkan Garis Proporsi
+        </button>
+
+    </div>
+
+    <div class="stage">
+
+        <svg id="studio" viewBox="0 0 600 760"
+        xmlns="http://www.w3.org/2000/svg">
+
+            <g id="guides" style="display:none">
+
+                <line class="guide"
+                x1="300" y1="55"
+                x2="300" y2="710"/>
+
+                <g class="guide-label">
+                    <text x="312" y="90">1</text>
+                    <text x="312" y="160">2</text>
+                    <text x="312" y="230">3</text>
+                    <text x="312" y="300">4</text>
+                    <text x="312" y="370">5</text>
+                    <text x="312" y="440">6</text>
+                    <text x="312" y="510">7</text>
+                    <text x="312" y="580">8</text>
+                    <text x="312" y="650">9</text>
+                </g>
+
+            </g>
+
+            <g id="figure"></g>
+
+            <line id="centerGuide"
+            class="centerline"
+            x1="300" y1="55"
+            x2="300" y2="710"/>
+
+        </svg>
+
+    </div>
+
+    <p class="hint">
+        Tarik lingkaran pada sendi untuk mengubah pose.
+        Tarik titik kecil di atas kepala untuk memiringkan kepala.
+        Posisi terakhir tersimpan otomatis di browser/perangkat yang sedang digunakan.
+    </p>
+
+    <p class="status" id="status"
+    role="status" aria-live="polite"></p>
+
+</div>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<!-- Library untuk membuat PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+"use strict";
+
+const svg = document.getElementById("studio");
+const figure = document.getElementById("figure");
+
+const NS = "http://www.w3.org/2000/svg";
+
+const STORAGE_KEY = "fashionPoseStudio_savedPose_v1";      // Simpan Pose (manual)
+const AUTOSAVE_KEY = "fashionPoseStudio_lastPose_v1";      // posisi terakhir (otomatis)
+
+const initial = {
+
+    head: [300,105],
+    headHandle: [300,48],
+    neck: [300,170],
+
+    Lshoulder: [248,190],
+    Rshoulder: [352,190],
+
+    Lelbow: [215,300],
+    Relbow: [385,300],
+
+    Lwrist: [190,405],
+    Rwrist: [410,405],
+
+    Lhand: [178,455],
+    Rhand: [422,455],
+
+    Lwaist: [270,340],
+    Rwaist: [330,340],
+
+    Lhip: [265,405],
+    Rhip: [335,405],
+
+    Lknee: [260,535],
+    Rknee: [340,535],
+
+    Lankle: [250,675],
+    Rankle: [350,675]
+
+};
+
+const clonePose = pose =>
+    JSON.parse(JSON.stringify(pose));
+
+let p = clonePose(initial);
+
+let active = null;
+let showCenter = true;
+let showGuides = false;
+
+
+// MENAMPILKAN STATUS
+function setStatus(message) {
+
+    document.getElementById("status").textContent =
+        message;
+
+}
+
+
+// MEMBUAT ELEMEN SVG
+function createElement(tag, attrs, parent = figure) {
+
+    const element =
+        document.createElementNS(NS, tag);
+
+    Object.entries(attrs).forEach(([key, value]) => {
+        element.setAttribute(key, value);
+    });
+
+    parent.appendChild(element);
+
+    return element;
+
+}
+
+
+// MEMBUAT GARIS
+function drawLine(a, b) {
+
+    createElement("line", {
+
+        x1: p[a][0],
+        y1: p[a][1],
+
+        x2: p[b][0],
+        y2: p[b][1],
+
+        class: "body-line"
+
+    });
+
+}
+
+
+// MEMBUAT BADAN
+function drawBody() {
+
+    const names = [
+
+        "Lshoulder",
+        "Rshoulder",
+        "Rwaist",
+        "Rhip",
+        "Lhip",
+        "Lwaist"
+
+    ];
+
+    createElement("polygon", {
+
+        points: names
+            .map(name => p[name].join(","))
+            .join(" "),
+
+        class: "torso"
+
+    });
+
+}
+
+
+// MEMBUAT TANGAN
+function drawHand(side) {
+
+    const wrist = p[side + "wrist"];
+    const hand = p[side + "hand"];
+
+    const dx = hand[0] - wrist[0];
+    const dy = hand[1] - wrist[1];
+
+    const length = Math.hypot(dx, dy) || 1;
+
+    const px = -dy / length * 9;
+    const py = dx / length * 9;
+
+    createElement("polygon", {
+
+        points: `
+            ${wrist[0]+px},${wrist[1]+py}
+            ${hand[0]+px*.65},${hand[1]+py*.65}
+            ${hand[0]-px*.65},${hand[1]-py*.65}
+            ${wrist[0]-px},${wrist[1]-py}
+        `,
+
+        fill: "#f8eaf1",
+        stroke: "#39343a",
+        "stroke-width": 2
+
+    });
+
+}
+
+
+// MENGGAMBAR FIGUR
+function draw() {
+
+    figure.innerHTML = "";
+
+    drawBody();
+
+    drawLine("neck", "Lshoulder");
+    drawLine("neck", "Rshoulder");
+
+    // Kepala
+    const dx =
+        p.headHandle[0] - p.head[0];
+
+    const dy =
+        p.headHandle[1] - p.head[1];
+
+    const angle =
+        Math.atan2(dx, -dy) * 180 / Math.PI;
+
+    createElement("ellipse", {
+
+        cx: p.head[0],
+        cy: p.head[1],
+
+        rx: 29,
+        ry: 43,
+
+        class: "head",
+
+        transform:
+            `rotate(${angle} ${p.head[0]} ${p.head[1]})`
+
+    });
+
+    // Leher
+    const rad = angle * Math.PI / 180;
+
+    const hx =
+        p.head[0] + Math.sin(rad) * 15;
+
+    const hy =
+        p.head[1] + Math.cos(rad) * 39;
+
+    createElement("line", {
+
+        x1: hx,
+        y1: hy,
+
+        x2: p.neck[0],
+        y2: p.neck[1],
+
+        class: "body-line"
+
+    });
+
+    // Lengan
+    drawLine("Lshoulder", "Lelbow");
+    drawLine("Lelbow", "Lwrist");
+    drawLine("Lwrist", "Lhand");
+
+    drawLine("Rshoulder", "Relbow");
+    drawLine("Relbow", "Rwrist");
+    drawLine("Rwrist", "Rhand");
+
+    // Kaki
+    drawLine("Lhip", "Lknee");
+    drawLine("Lknee", "Lankle");
+
+    drawLine("Rhip", "Rknee");
+    drawLine("Rknee", "Rankle");
+
+    drawHand("L");
+    drawHand("R");
+
+    // Titik sendi
+    Object.entries(p).forEach(([name, xy]) => {
+
+        const isHandle =
+            name === "headHandle";
+
+        createElement("circle", {
+
+            cx: xy[0],
+            cy: xy[1],
+
+            r: isHandle ? 7 : 8,
+
+            class: isHandle
+                ? "head-handle"
+                : "joint",
+
+            "data-joint": name
+
+        });
+
+    });
+
+    document.getElementById("centerGuide").style.display =
+        showCenter ? "" : "none";
+
+    document.getElementById("guides").style.display =
+        showGuides ? "" : "none";
+
+}
+
+
+// POSISI MOUSE KE SVG
+function getPosition(event) {
+
+    const point = svg.createSVGPoint();
+
+    point.x = event.clientX;
+    point.y = event.clientY;
+
+    return point.matrixTransform(
+        svg.getScreenCTM().inverse()
+    );
+
+}
+
+
+// MENGGERAKKAN SENDI
+svg.addEventListener("pointerdown", event => {
+
+    const target =
+        event.target.closest("[data-joint]");
+
+    if (!target) return;
+
+    active =
+        target.getAttribute("data-joint");
+
+    svg.setPointerCapture(event.pointerId);
+
+    event.preventDefault();
+
+});
+
+
+// DRAG SENDI
+svg.addEventListener("pointermove", event => {
+
+    if (!active) return;
+
+    const position = getPosition(event);
+
+    p[active] = [
+
+        Math.max(20, Math.min(580, position.x)),
+
+        Math.max(20, Math.min(730, position.y))
+
+    ];
+
+    draw();
+
+});
+
+
+// BERHENTI MENGGESER
+function stopDrag() {
+
+    if (!active) return;
+
+    active = null;
+
+    savePose(true);
+
+    setStatus(
+        "Pose otomatis tersimpan di browser/perangkat ini."
+    );
+
+}
+
+svg.addEventListener("pointerup", stopDrag);
+svg.addEventListener("pointercancel", stopDrag);
+
+
+// DATA YANG DISIMPAN
+function buildData() {
+
+    return {
+
+        pose: p,
+
+        savedAt: new Date().toISOString(),
+
+        name: document.getElementById("studentName").value.trim(),
+
+        studentClass: document.getElementById("studentClass").value.trim(),
+
+        showCenter: showCenter,
+        showGuides: showGuides
+
+    };
+
+}
+
+
+// SIMPAN OTOMATIS (POSISI TERAKHIR)
+function autoSave() {
+
+    try {
+
+        localStorage.setItem(
+            AUTOSAVE_KEY,
+            JSON.stringify(buildData())
+        );
+
+        return true;
+
+    } catch (error) {
+
+        return false;
+
+    }
+
+}
+
+
+// SIMPAN POSE
+function savePose(silent = false) {
+
+    if (silent) return autoSave();
+
+    try {
+
+        const json = JSON.stringify(buildData());
+
+        localStorage.setItem(STORAGE_KEY, json);
+        localStorage.setItem(AUTOSAVE_KEY, json);
+
+        setStatus(
+            "Pose berhasil disimpan di browser/perangkat ini. 💗"
+        );
+
+        return true;
+
+    } catch (error) {
+
+        setStatus(
+            "Pose tidak dapat disimpan. Periksa pengaturan browser."
+        );
+
+        return false;
+
+    }
+
+}
+
+
+// CEK DATA POSE
+function isValidPose(pose) {
+
+    return !!pose &&
+        Object.keys(initial).every(key =>
+            Array.isArray(pose[key]) &&
+            pose[key].length === 2 &&
+            pose[key].every(Number.isFinite)
+        );
+
+}
+
+
+// BACA DATA TERSIMPAN
+function readSaved(key) {
+
+    try {
+
+        const raw = localStorage.getItem(key);
+
+        if (!raw) return null;
+
+        const data = JSON.parse(raw);
+
+        return isValidPose(data.pose) ? data : null;
+
+    } catch (error) {
+
+        return null;
+
+    }
+
+}
+
+
+// TERAPKAN DATA TERSIMPAN
+function applySaved(data) {
+
+    p = clonePose(data.pose);
+
+    document.getElementById("studentName").value =
+        data.name || "";
+
+    document.getElementById("studentClass").value =
+        data.studentClass || "";
+
+    if (typeof data.showCenter === "boolean") {
+        showCenter = data.showCenter;
+    }
+
+    if (typeof data.showGuides === "boolean") {
+        showGuides = data.showGuides;
+    }
+
+    updateToggleLabels();
+
+    draw();
+
+}
+
+
+// MUAT POSE
+function loadPose() {
+
+    const data = readSaved(STORAGE_KEY);
+
+    if (!data) {
+
+        setStatus("Belum ada pose tersimpan.");
+
+        return;
+
+    }
+
+    applySaved(data);
+
+    autoSave();
+
+    setStatus("Pose tersimpan berhasil dimuat. 🌷");
+
+}
+
+
+// RESET POSE
+document.getElementById("reset")
+.addEventListener("click", () => {
+
+    p = clonePose(initial);
+
+    draw();
+
+    savePose(true);
+
+    setStatus(
+        "Figur kembali ke posisi awal."
+    );
+
+});
+
+
+// LABEL TOMBOL GARIS
+function updateToggleLabels() {
+
+    document.getElementById("centerToggle").textContent =
+        showCenter
+        ? "Sembunyikan Garis Tengah"
+        : "Tampilkan Garis Tengah";
+
+    document.getElementById("guideToggle").textContent =
+        showGuides
+        ? "Sembunyikan Garis Proporsi"
+        : "Tampilkan Garis Proporsi";
+
+}
+
+
+// GARIS TENGAH
+document.getElementById("centerToggle")
+.addEventListener("click", () => {
+
+    showCenter = !showCenter;
+
+    updateToggleLabels();
+
+    draw();
+
+    autoSave();
+
+});
+
+
+// GARIS PROPORSI
+document.getElementById("guideToggle")
+.addEventListener("click", () => {
+
+    showGuides = !showGuides;
+
+    updateToggleLabels();
+
+    draw();
+
+    autoSave();
+
+});
+
+
+// TOMBOL SIMPAN DAN MUAT
+document.getElementById("savePose")
+.addEventListener("click", () => savePose(false));
+
+document.getElementById("loadPose")
+.addEventListener("click", loadPose);
+
+
+// NAMA FILE
+function safeFileName(value) {
+
+    return (value || "pose-busana")
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "pose-busana";
+
+}
+
+
+// MENGUBAH FIGUR MENJADI GAMBAR PNG
+function svgToPngDataUrl() {
+
+    return new Promise((resolve, reject) => {
+
+        const copy = svg.cloneNode(true);
+
+        copy.setAttribute("xmlns", NS);
+        copy.setAttribute("width", "1200");
+        copy.setAttribute("height", "1520");
+
+        // Menghilangkan titik pengendali dari PDF
+        copy.querySelectorAll("[data-joint]")
+            .forEach(node => node.remove());
+
+        const source =
+            new XMLSerializer().serializeToString(copy);
+
+        const blob = new Blob(
+            [source],
+            { type: "image/svg+xml;charset=utf-8" }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        const img = new Image();
+
+        img.onload = () => {
+
+            try {
+
+                const canvas =
+                    document.createElement("canvas");
+
+                canvas.width = 1200;
+                canvas.height = 1520;
+
+                const context =
+                    canvas.getContext("2d");
+
+                context.fillStyle = "#ffffff";
+
+                context.fillRect(
+                    0, 0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                context.drawImage(
+                    img, 0, 0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                URL.revokeObjectURL(url);
+
+                resolve(
+                    canvas.toDataURL("image/png")
+                );
+
+            } catch (error) {
+
+                URL.revokeObjectURL(url);
+
+                reject(error);
+
+            }
+
+        };
+
+        img.onerror = () => {
+
+            URL.revokeObjectURL(url);
+
+            reject(
+                new Error("Gambar figur gagal diproses.")
+            );
+
+        };
+
+        img.src = url;
+
+    });
+
+}
+
+
+// DOWNLOAD PDF
+async function downloadPDF(withIdentity) {
+
+    const buttons = [
+
+        document.getElementById("pdfImage"),
+
+        document.getElementById("pdfIdentity")
+
+    ];
+
+    buttons.forEach(button => {
+        button.disabled = true;
+    });
+
+    setStatus("Sedang menyiapkan PDF...");
+
+    try {
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+
+            throw new Error(
+                "Fitur PDF belum termuat. Periksa koneksi internet."
+            );
+
+        }
+
+        const { jsPDF } = window.jspdf;
+
+        const pdf = new jsPDF({
+
+            orientation: "portrait",
+            unit: "mm",
+            format: "a4"
+
+        });
+
+        const imageData =
+            await svgToPngDataUrl();
+
+        const pageWidth =
+            pdf.internal.pageSize.getWidth();
+
+        const pageHeight =
+            pdf.internal.pageSize.getHeight();
+
+
+        if (withIdentity) {
+
+            const name =
+                document.getElementById("studentName")
+                .value.trim();
+
+            const studentClass =
+                document.getElementById("studentClass")
+                .value.trim();
+
+            pdf.setFont("helvetica", "bold");
+            pdf.setFontSize(18);
+
+            pdf.text(
+                "HASIL POSE FIGUR BUSANA",
+                pageWidth / 2,
+                20,
+                { align: "center" }
+            );
+
+            pdf.setFont("helvetica", "normal");
+            pdf.setFontSize(11);
+
+            pdf.text(
+                `Nama: ${name || "-"}`,
+                18, 32
+            );
+
+            pdf.text(
+                `Kelas: ${studentClass || "-"}`,
+                18, 40
+            );
+
+            pdf.text(
+                `Tanggal: ${new Date().toLocaleDateString("id-ID")}`,
+                18, 48
+            );
+
+            const imgWidth = 125;
+
+            const imgHeight =
+                imgWidth * (760 / 600);
+
+            pdf.addImage(
+                imageData,
+                "PNG",
+                (pageWidth - imgWidth) / 2,
+                56,
+                imgWidth,
+                imgHeight
+            );
+
+        } else {
+
+            const imgWidth = 165;
+
+            const imgHeight =
+                imgWidth * (760 / 600);
+
+            pdf.addImage(
+                imageData,
+                "PNG",
+                (pageWidth - imgWidth) / 2,
+                (pageHeight - imgHeight) / 2,
+                imgWidth,
+                imgHeight
+            );
+
+        }
+
+        const studentName =
+            document.getElementById("studentName")
+            .value.trim();
+
+        const fileName = withIdentity
+            ? `pose-${safeFileName(studentName)}.pdf`
+            : "pose-figur-busana.pdf";
+
+        pdf.save(fileName);
+
+        setStatus(
+            "PDF berhasil dibuat dan diunduh. ✨"
+        );
+
+    } catch (error) {
+
+        setStatus(
+            error.message ||
+            "PDF gagal dibuat. Silakan coba lagi."
+        );
+
+    } finally {
+
+        buttons.forEach(button => {
+            button.disabled = false;
+        });
+
+    }
+
+}
+
+
+// TOMBOL PDF
+document.getElementById("pdfImage")
+.addEventListener("click", () => {
+    downloadPDF(false);
+});
+
+document.getElementById("pdfIdentity")
+.addEventListener("click", () => {
+    downloadPDF(true);
+});
+
+
+// CETAK POSE
+function printPose(withIdentity) {
+
+    const area = document.getElementById("printArea");
+
+    const copy = svg.cloneNode(true);
+
+    // Titik pengendali tidak ikut tercetak
+    copy.querySelectorAll("[data-joint]")
+        .forEach(node => node.remove());
+
+    // Hindari id ganda
+    copy.removeAttribute("id");
+
+    copy.querySelectorAll("[id]")
+        .forEach(node => node.removeAttribute("id"));
+
+    area.innerHTML = "";
+    area.className = withIdentity ? "with-identity" : "";
+
+    if (withIdentity) {
+
+        const head = document.createElement("div");
+        head.className = "print-head";
+
+        const title = document.createElement("h2");
+        title.textContent = "HASIL POSE FIGUR BUSANA";
+        head.appendChild(title);
+
+        const name =
+            document.getElementById("studentName").value.trim();
+
+        const studentClass =
+            document.getElementById("studentClass").value.trim();
+
+        [
+            ["Nama", name],
+            ["Kelas", studentClass],
+            ["Tanggal", new Date().toLocaleDateString("id-ID")]
+        ].forEach(([label, value]) => {
+
+            const line = document.createElement("p");
+            line.textContent = `${label}: ${value || "-"}`;
+            head.appendChild(line);
+
+        });
+
+        area.appendChild(head);
+
+    }
+
+    area.appendChild(copy);
+
+    // Pose di layar tidak berubah; posisi terakhir tetap tersimpan
+    autoSave();
+
+    try {
+
+        window.print();
+
+    } catch (error) {
+
+        setStatus("Cetak tidak dapat dibuka di halaman ini.");
+
+    }
+
+}
+
+window.addEventListener("afterprint", () => {
+
+    document.getElementById("printArea").innerHTML = "";
+
+});
+
+document.getElementById("printImage")
+.addEventListener("click", () => printPose(false));
+
+document.getElementById("printIdentity")
+.addEventListener("click", () => printPose(true));
+
+
+// SIMPAN OTOMATIS SAAT NAMA/KELAS DIISI ATAU HALAMAN DITUTUP
+["studentName", "studentClass"].forEach(id => {
+
+    document.getElementById(id)
+        .addEventListener("input", autoSave);
+
+});
+
+window.addEventListener("pagehide", autoSave);
+
+
+// MEMUAT POSE TERAKHIR SECARA OTOMATIS
+const last = readSaved(AUTOSAVE_KEY) || readSaved(STORAGE_KEY);
+
+if (last) {
+
+    applySaved(last);
+
+    setStatus("Posisi terakhir dimuat otomatis.");
+
+}
+
+
+// TAMPILKAN FIGUR
+draw();
+
+</script>
+
+</body>
+</html>
